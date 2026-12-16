@@ -203,9 +203,8 @@
   <div class="modal" style="max-width:440px; max-height:90vh; overflow-y:auto">
     <h3 id="formTitle">Ajouter une envie</h3>
     <div style="margin:12px 0 8px">
-      <label for="link">Lien du produit (Amazon, Ibanez, Vinted, autre site…) ou texte partagé</label>
-      <textarea id="link" rows="2" placeholder="https://www.amazon.fr/… ou https://www.ibanez.com/…" oninput="onLinkInput()"></textarea>
-      <div class="hint">Le titre et l'image sont remplis automatiquement quand le lien le permet. Vous pouvez les corriger.</div>
+      <label for="link">Lien</label>
+      <textarea id="link" rows="2" placeholder="Collez le lien ici"></textarea>
     </div>
     <div class="preview" id="preview">
       <div class="thumb" id="previewThumb">🎁</div>
@@ -300,80 +299,13 @@
     b.className = 'conn ' + (on ? 'on' : 'off');
   }
 
-  // ---------- Lecture d'un lien produit ----------
-  // Les boutiques ne permettent pas à une page web de lire leurs fiches produit : on déduit ce qu'on peut
-  // du lien (titre présent dans l'adresse, image Amazon à partir du code produit ASIN) et du texte partagé.
+  // ---------- Lien ----------
+  // Garde uniquement l'adresse, même si du texte a été collé autour (partage depuis une appli)
+  function extractUrl(text) {
+    const m = (text || '').match(/https?:\/\/\S+/i);
+    return m ? m[0].replace(/[),.;]+$/, '') : '';
+  }
   function hostOf(url) { try { return new URL(url).hostname.replace(/^www\./, ''); } catch(e) { return ''; } }
-  function siteName(url) {
-    const h = hostOf(url);
-    if (/(^|\.)(amazon\.[a-z.]+|amzn\.[a-z]+|a\.co)$/.test(h)) return 'Amazon';
-    if (/(^|\.)ibanez\.com$/.test(h)) return 'Ibanez';
-    if (/(^|\.)vinted\.[a-z.]+$/.test(h)) return 'Vinted';
-    return h;
-  }
-  function titleFromUrl(url) {
-    let path = '';
-    try { path = decodeURIComponent(new URL(url).pathname); } catch(e) { return ''; }
-    if (siteName(url) === 'Amazon') {
-      // https://www.amazon.fr/Nom-Du-Produit/dp/ASIN → « Nom Du Produit »
-      const s = path.match(/^\/([^\/]+)\/(?:dp|gp)\//);
-      return s && s[1] !== 'gp' ? s[1].replace(/-/g, ' ').trim() : '';
-    }
-    if (siteName(url) === 'Ibanez') {
-      // https://www.ibanez.com/eu/products/detail/s6670sk_00_01.html → « Ibanez S6670SK »
-      const s = path.match(/\/detail\/([a-z0-9-]+?)(?:_\d+)*\.html/i);
-      return s ? 'Ibanez ' + s[1].toUpperCase() : '';
-    }
-    // Autre site (Vinted compris) : dernier morceau de l'adresse s'il ressemble à un nom,
-    // sans le numéro d'annonce du début (« /items/11234119988-vente-battlefield-v » → « Vente battlefield v »)
-    const last = (path.split('/').filter(Boolean).pop() || '').replace(/\.[a-z]+$/i, '');
-    const words = last.split(/[-_]+/).filter(Boolean);
-    while (words.length && /^\d{5,}$/.test(words[0])) words.shift();
-    if (words.filter(w => /[a-zà-ÿ]/i.test(w)).length < 2) return '';
-    const t = words.join(' ');
-    return t.charAt(0).toUpperCase() + t.slice(1);
-  }
-  function parseShared(text) {
-    const m = (text || '').match(/https?:\/\/\S+/);
-    const url = m ? m[0].replace(/[),.;]+$/, '') : '';
-    let title = (text || '').replace(/https?:\/\/\S+/g, ' ')
-      .replace(/^\s*(Découvrez|Regarde|Regardez|Jetez un œil à|Check out|Look what I found on Amazon:?)\s*/i, '')
-      .replace(/\s*(sur|on)\s+Amazon(\.[a-z.]+)?\s*:?\s*$/i, '')
-      .replace(/\s+/g, ' ').trim();
-    let asin = '';
-    if (url) {
-      if (siteName(url) === 'Amazon') {
-        const a = url.match(/(?:\/dp\/|\/gp\/product\/|\/gp\/aw\/d\/|\/product\/)([A-Z0-9]{10})/i);
-        if (a) asin = a[1].toUpperCase();
-      }
-      if (!title) title = titleFromUrl(url);
-    }
-    return { url, title, asin };
-  }
-  function asinImage(asin) {
-    return asin ? 'https://m.media-amazon.com/images/P/' + asin + '.01._SCLZZZZZZZ_.jpg' : '';
-  }
-  // Vérifie qu'une image se charge vraiment (Amazon renvoie une image vide de 1 px pour un ASIN inconnu)
-  function checkImage(src) {
-    return new Promise(res => {
-      if (!src) return res(false);
-      const i = new Image();
-      i.onload = () => res(i.naturalWidth > 1);
-      i.onerror = () => res(false);
-      i.src = src;
-    });
-  }
-  let lastAutoImage = '', lastAutoTitle = '';
-  async function onLinkInput() {
-    const p = parseShared(document.getElementById('link').value);
-    const t = document.getElementById('title'), im = document.getElementById('image');
-    if (p.title && (!t.value || t.value === lastAutoTitle)) { t.value = p.title; lastAutoTitle = p.title; }
-    const guess = asinImage(p.asin);
-    if (guess && (!im.value || im.value === lastAutoImage) && await checkImage(guess)) {
-      im.value = guess; lastAutoImage = guess;
-    }
-    renderPreview();
-  }
   function renderPreview() {
     const img = safeUrl(document.getElementById('image').value.trim());
     document.getElementById('previewThumb').innerHTML = img ? `<img src="${esc(img)}" alt="" onerror="this.parentNode.textContent='🎁'">` : '🎁';
@@ -448,15 +380,14 @@
     firebase.auth().signOut();
   }
 
-  // Partage depuis l'appli Amazon vers Envie (Android, appli installée) : ?title=…&text=…&url=…
+  // Partage depuis une autre appli vers Envie (Android, appli installée) : ?title=…&text=…&url=…
   function openSharedFromUrl() {
     const q = new URLSearchParams(location.search);
     const shared = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join(' ');
     if (!shared) return;
     history.replaceState(null, '', location.pathname);
     openItemModal();
-    document.getElementById('link').value = shared;
-    onLinkInput();
+    document.getElementById('link').value = extractUrl(shared);
   }
 
   // ---------- Filtre ----------
@@ -476,7 +407,6 @@
   function openItemModal() {
     editingKey = null;
     ['link','title','price','image','note'].forEach(id => document.getElementById(id).value = '');
-    lastAutoImage = lastAutoTitle = '';
     // Par défaut : une envie pour soi
     document.getElementById('forWho').value = (filter !== 'all' ? filter : (PEOPLE.includes(me) ? me : PEOPLE[0]));
     document.getElementById('formTitle').textContent = 'Ajouter une envie';
@@ -498,7 +428,6 @@
     document.getElementById('image').value = it.image || '';
     document.getElementById('note').value = it.note || '';
     document.getElementById('forWho').value = it.for;
-    lastAutoImage = it.image || ''; lastAutoTitle = it.title || '';
     document.getElementById('formTitle').textContent = "Modifier l'envie";
     document.getElementById('saveBtn').textContent = '✓ Enregistrer';
     renderPreview();
@@ -506,15 +435,17 @@
   }
 
   function saveItem() {
-    const p = parseShared(document.getElementById('link').value);
+    const link = document.getElementById('link').value.trim();
+    const url = extractUrl(link);
+    if (link && !url) { toast('Le lien doit commencer par https://'); return; }
     const title = document.getElementById('title').value.trim();
-    if (!title && !p.url) { toast('Collez un lien ou indiquez un titre.'); return; }
+    if (!title && !url) { toast('Collez un lien ou indiquez un titre.'); return; }
     const priceRaw = document.getElementById('price').value.replace(/[^\d,.]/g, '').replace(',', '.');
     const price = priceRaw ? Math.round(parseFloat(priceRaw) * 100) / 100 : null;
     const prev = editingKey ? (items[editingKey] || {}) : {};
     const it = {
-      url: p.url || '',
-      title: title || 'Article ' + siteName(p.url),
+      url,
+      title: title || hostOf(url),
       price: (price && price > 0) ? price : null,
       image: safeUrl(document.getElementById('image').value.trim()),
       note: document.getElementById('note').value.trim(),
