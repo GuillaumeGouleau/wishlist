@@ -1,5 +1,5 @@
 /* Service worker — Envie */
-const CACHE = 'en-cache-v9';
+const CACHE = 'en-cache-v10';
 const ASSETS = [
   './',
   './index.html',
