@@ -583,7 +583,7 @@
         <a class="thumb" ${url ? `href="${esc(url)}" target="_blank" rel="noopener"` : ''}>${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.parentNode.textContent='🎁'">` : '🎁'}</a>
         <div style="min-width:0">
           <div class="title">${titleHtml}</div>
-          <div class="meta">Envie de ${pname(it.for)}${url ? ' · <a href="' + esc(url) + '" target="_blank" rel="noopener">Voir sur ' + esc(siteName(url)) + ' ↗</a>' : ''}</div>
+          <div class="meta">Envie de ${pname(it.for)}${url ? ' · <a href="' + esc(url) + '" target="_blank" rel="noopener">Voir le lien ↗</a>' : ''}</div>
           ${it.price ? `<div class="price">${fmtEUR.format(it.price)}</div>` : ''}
           ${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}
           <div class="actions">
