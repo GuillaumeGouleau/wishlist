@@ -2,7 +2,7 @@
 
 Liste d'envies partagée entre Guillaume et Gaëlle, en temps réel.
 
-- Ajout d'une envie à partir d'un lien Amazon (titre et image remplis quand le lien le permet), prix et note
+- Ajout d'une envie à partir d'un lien Amazon, Ibanez, Vinted ou autre site (titre, et image Amazon, remplis quand le lien le permet), prix et note
 - Filtre Tous / Guillaume / Gaëlle
 - Bouton « Acheté par … » (au nom de la personne connectée), annulable
 - Connexion Google obligatoire, accès limité aux deux comptes autorisés

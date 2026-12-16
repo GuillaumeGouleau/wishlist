@@ -203,8 +203,8 @@
   <div class="modal" style="max-width:440px; max-height:90vh; overflow-y:auto">
     <h3 id="formTitle">Ajouter une envie</h3>
     <div style="margin:12px 0 8px">
-      <label for="link">Lien Amazon (ou texte partagé depuis l'appli Amazon)</label>
-      <textarea id="link" rows="2" placeholder="https://www.amazon.fr/…" oninput="onLinkInput()"></textarea>
+      <label for="link">Lien du produit (Amazon, Ibanez, Vinted, autre site…) ou texte partagé</label>
+      <textarea id="link" rows="2" placeholder="https://www.amazon.fr/… ou https://www.ibanez.com/…" oninput="onLinkInput()"></textarea>
       <div class="hint">Le titre et l'image sont remplis automatiquement quand le lien le permet. Vous pouvez les corriger.</div>
     </div>
     <div class="preview" id="preview">
@@ -228,7 +228,7 @@
     <div style="margin-bottom:8px">
       <label for="image">Image (adresse, facultatif)</label>
       <input type="url" id="image" placeholder="https://…jpg" oninput="renderPreview()">
-      <div class="hint">Sur Amazon : appui long (ou clic droit) sur la photo → « Copier l'adresse de l'image ».</div>
+      <div class="hint">Sur la page du produit : appui long (ou clic droit) sur la photo → « Copier l'adresse de l'image ».</div>
     </div>
     <div style="margin-bottom:14px">
       <label for="note">Note (taille, couleur…)</label>
@@ -300,9 +300,39 @@
     b.className = 'conn ' + (on ? 'on' : 'off');
   }
 
-  // ---------- Lecture d'un lien Amazon ----------
-  // Amazon ne permet pas à une page web de lire ses fiches produit : on déduit ce qu'on peut du lien
-  // (titre présent dans l'adresse, image à partir du code produit ASIN) et du texte partagé.
+  // ---------- Lecture d'un lien produit ----------
+  // Les boutiques ne permettent pas à une page web de lire leurs fiches produit : on déduit ce qu'on peut
+  // du lien (titre présent dans l'adresse, image Amazon à partir du code produit ASIN) et du texte partagé.
+  function hostOf(url) { try { return new URL(url).hostname.replace(/^www\./, ''); } catch(e) { return ''; } }
+  function siteName(url) {
+    const h = hostOf(url);
+    if (/(^|\.)(amazon\.[a-z.]+|amzn\.[a-z]+|a\.co)$/.test(h)) return 'Amazon';
+    if (/(^|\.)ibanez\.com$/.test(h)) return 'Ibanez';
+    if (/(^|\.)vinted\.[a-z.]+$/.test(h)) return 'Vinted';
+    return h;
+  }
+  function titleFromUrl(url) {
+    let path = '';
+    try { path = decodeURIComponent(new URL(url).pathname); } catch(e) { return ''; }
+    if (siteName(url) === 'Amazon') {
+      // https://www.amazon.fr/Nom-Du-Produit/dp/ASIN → « Nom Du Produit »
+      const s = path.match(/^\/([^\/]+)\/(?:dp|gp)\//);
+      return s && s[1] !== 'gp' ? s[1].replace(/-/g, ' ').trim() : '';
+    }
+    if (siteName(url) === 'Ibanez') {
+      // https://www.ibanez.com/eu/products/detail/s6670sk_00_01.html → « Ibanez S6670SK »
+      const s = path.match(/\/detail\/([a-z0-9-]+?)(?:_\d+)*\.html/i);
+      return s ? 'Ibanez ' + s[1].toUpperCase() : '';
+    }
+    // Autre site (Vinted compris) : dernier morceau de l'adresse s'il ressemble à un nom,
+    // sans le numéro d'annonce du début (« /items/11234119988-vente-battlefield-v » → « Vente battlefield v »)
+    const last = (path.split('/').filter(Boolean).pop() || '').replace(/\.[a-z]+$/i, '');
+    const words = last.split(/[-_]+/).filter(Boolean);
+    while (words.length && /^\d{5,}$/.test(words[0])) words.shift();
+    if (words.filter(w => /[a-zà-ÿ]/i.test(w)).length < 2) return '';
+    const t = words.join(' ');
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
   function parseShared(text) {
     const m = (text || '').match(/https?:\/\/\S+/);
     const url = m ? m[0].replace(/[),.;]+$/, '') : '';
@@ -312,13 +342,11 @@
       .replace(/\s+/g, ' ').trim();
     let asin = '';
     if (url) {
-      const a = url.match(/(?:\/dp\/|\/gp\/product\/|\/gp\/aw\/d\/|\/product\/)([A-Z0-9]{10})/i);
-      if (a) asin = a[1].toUpperCase();
-      if (!title) {
-        // https://www.amazon.fr/Nom-Du-Produit/dp/ASIN → « Nom Du Produit »
-        const s = url.match(/amazon\.[a-z.]+\/([^\/?#]+)\/(?:dp|gp)\//i);
-        if (s && s[1] !== 'gp') { try { title = decodeURIComponent(s[1]).replace(/-/g, ' ').trim(); } catch(e) {} }
+      if (siteName(url) === 'Amazon') {
+        const a = url.match(/(?:\/dp\/|\/gp\/product\/|\/gp\/aw\/d\/|\/product\/)([A-Z0-9]{10})/i);
+        if (a) asin = a[1].toUpperCase();
       }
+      if (!title) title = titleFromUrl(url);
     }
     return { url, title, asin };
   }
@@ -486,7 +514,7 @@
     const prev = editingKey ? (items[editingKey] || {}) : {};
     const it = {
       url: p.url || '',
-      title: title || 'Article Amazon',
+      title: title || 'Article ' + siteName(p.url),
       price: (price && price > 0) ? price : null,
       image: safeUrl(document.getElementById('image').value.trim()),
       note: document.getElementById('note').value.trim(),
@@ -555,7 +583,7 @@
         <a class="thumb" ${url ? `href="${esc(url)}" target="_blank" rel="noopener"` : ''}>${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.parentNode.textContent='🎁'">` : '🎁'}</a>
         <div style="min-width:0">
           <div class="title">${titleHtml}</div>
-          <div class="meta">Envie de ${pname(it.for)}${url ? ' · <a href="' + esc(url) + '" target="_blank" rel="noopener">Voir sur Amazon ↗</a>' : ''}</div>
+          <div class="meta">Envie de ${pname(it.for)}${url ? ' · <a href="' + esc(url) + '" target="_blank" rel="noopener">Voir sur ' + esc(siteName(url)) + ' ↗</a>' : ''}</div>
           ${it.price ? `<div class="price">${fmtEUR.format(it.price)}</div>` : ''}
           ${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}
           <div class="actions">
