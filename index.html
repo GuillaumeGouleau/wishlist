@@ -58,6 +58,9 @@
   }
   header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
   h1 { font-size: 1.25rem; }
+  .head-right { display: flex; align-items: center; gap: 4px; }
+  .icon-btn { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; min-height: 0; padding: 0; margin-right: -8px; background: transparent; color: var(--text-secondary); }
+  .icon-btn svg { width: 21px; height: 21px; }
   .conn { font-size: .72rem; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--baseline); color: var(--text-secondary); white-space: nowrap; }
   .conn.on { border-color: var(--good); color: var(--good); font-weight: 600; }
   .conn.off { border-color: var(--critical); color: var(--critical); font-weight: 600; }
@@ -197,7 +200,12 @@
 
 <header>
   <h1>🎁 Envie</h1>
-  <span class="conn" id="connBadge">hors ligne</span>
+  <div class="head-right">
+    <span class="conn" id="connBadge">hors ligne</span>
+    <button class="icon-btn hidden" id="shareBtn" aria-label="Partage" title="Partage" onclick="openShare()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.7l7.4-4.4M8.3 13.3l7.4 4.4"/></svg>
+    </button>
+  </div>
 </header>
 
 <!-- ============ LOGIN SCREEN ============ -->
@@ -215,15 +223,6 @@
   <div class="summary" id="summary"></div>
 
   <div id="list"><div class="empty">Aucune envie pour l'instant.</div></div>
-
-  <div class="card" style="margin-top:4px">
-    <h2>Partage</h2>
-    <p style="font-size:.85rem; color:var(--text-secondary)">Envoyez le lien de l'appli à votre partenaire : après connexion avec son compte Google, il ou elle voit et ajoute les envies en temps réel.</p>
-    <div class="row" style="margin-top:10px">
-      <button class="wide" onclick="copyShareLink()">🔗 Copier le lien</button>
-    </div>
-    <div class="note-box" id="userNote"></div>
-  </div>
 
   <!-- Barre inférieure -->
   <nav class="app-nav">
@@ -250,6 +249,19 @@
       </button>
     </div>
   </nav>
+</div>
+
+<!-- Partage (modal) -->
+<div class="modal-overlay hidden" id="shareModal" onclick="if(event.target===this)closeShare()">
+  <div class="modal">
+    <h3>Partage</h3>
+    <div class="modal-detail">Envoyez le lien de l'appli à votre partenaire : après connexion avec son compte Google, il ou elle voit et ajoute les envies en temps réel.</div>
+    <div class="modal-actions">
+      <button class="ghost" onclick="closeShare()">Fermer</button>
+      <button onclick="copyShareLink()">🔗 Copier le lien</button>
+    </div>
+    <div class="note-box" id="userNote"></div>
+  </div>
 </div>
 
 <!-- Tri et filtres (panneau du bas) -->
@@ -420,7 +432,10 @@
     });
   }
 
+  function openShare() { document.getElementById('shareModal').classList.remove('hidden'); }
+  function closeShare() { document.getElementById('shareModal').classList.add('hidden'); }
   function showApp() {
+    document.getElementById('shareBtn').classList.remove('hidden');
     document.getElementById('loginScreen').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
   }
@@ -428,6 +443,8 @@
   // ---------- Connexion Google ----------
   let loginMsg = '';  // message à afficher sur l'écran de connexion après une déconnexion forcée
   function showLogin(error) {
+    closeShare();
+    document.getElementById('shareBtn').classList.add('hidden');
     document.getElementById('app').classList.add('hidden');
     document.getElementById('loginScreen').classList.remove('hidden');
     const el = document.getElementById('loginError');
