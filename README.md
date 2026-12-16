@@ -3,7 +3,7 @@
 Liste d'envies partagée entre Guillaume et Gaëlle, en temps réel.
 
 - Ajout d'une envie en collant un lien, avec titre, prix, image et note saisis à la main
-- Filtre Tous / Guillaume / Gaëlle
+- Barre en bas de l'écran : filtre Tous / Guillaume / Gaëlle, bouton d'ajout au centre, panneau Filtres
 - Tri par date d'ajout ou par prix (croissant, décroissant)
 - Bouton « Acheté par … » (au nom de la personne connectée), annulable
 - Connexion Google obligatoire, accès limité aux deux comptes autorisés

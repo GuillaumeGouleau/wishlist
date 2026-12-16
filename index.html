@@ -98,16 +98,49 @@
   button.small { padding: 7px 12px; font-size: .8rem; min-height: 0; }
   a { color: var(--series-1); }
 
-  /* Filter */
-  .filters { display: flex; gap: 6px; margin-bottom: 12px; }
-  .filters button { flex: 1; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--baseline); font-weight: 500; padding: 9px 8px; }
-  .filters button.active { background: var(--series-1); border-color: var(--series-1); color: #fff; font-weight: 600; }
-  .summary { font-size: .8rem; color: var(--text-secondary); margin: -4px 2px 12px; }
-  .sort { display: flex; align-items: center; gap: 8px; margin: 0 2px 12px; }
-  .sort label { font-size: .82rem; margin: 0; white-space: nowrap; }
-  .sort select { width: auto; flex: 1; }
-  .toggle { display: flex; align-items: center; gap: 8px; font-size: .82rem; color: var(--text-secondary); margin: 0 2px 12px; }
-  .toggle input { width: 18px; height: 18px; min-height: 0; accent-color: var(--series-1); }
+  .summary { font-size: .8rem; color: var(--text-secondary); margin: 0 2px 12px; }
+
+  /* Barre inférieure (même principe que GameStation) */
+  #app { padding-bottom: 74px; }
+  .app-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 80;
+    background: var(--surface-1); border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav-inner { display: flex; height: 58px; max-width: 640px; margin: 0 auto; }
+  .nav-item {
+    position: relative; flex: 1 1 0; min-width: 0; min-height: 0; padding: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    background: transparent; border-radius: 0; color: var(--text-secondary); font-size: .66rem; font-weight: 500;
+  }
+  .nav-item svg { width: 24px; height: 24px; }
+  .nav-item.active { color: var(--nav-color); font-weight: 700; }
+  .nav-item.active::before { content: ''; position: absolute; top: -1px; left: 22%; right: 22%; height: 3px; border-radius: 0 0 3px 3px; background: var(--nav-color); }
+  .nav-add span {
+    display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; margin-top: -22px;
+    border-radius: 50%; background: var(--series-1); color: #fff; border: 4px solid var(--page); box-sizing: content-box;
+  }
+  .nav-add svg { width: 28px; height: 28px; }
+  .count-badge {
+    position: absolute; top: 5px; left: 50%; margin-left: 6px; min-width: 16px; height: 16px; padding: 0 4px;
+    border-radius: 999px; background: var(--critical); color: #fff; font-size: .62rem; font-weight: 700; line-height: 16px; font-style: normal; text-align: center;
+  }
+
+  /* Panneau du bas (tri et filtres) */
+  .sheet-overlay { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.45); }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; max-width: 640px; margin: 0 auto;
+    background: var(--surface-1); border-radius: 18px 18px 0 0; padding: 8px 16px calc(18px + env(safe-area-inset-bottom));
+    animation: sheet-in .22s cubic-bezier(.2,.8,.3,1);
+  }
+  @keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .sheet-handle { width: 38px; height: 4px; margin: 0 auto; border-radius: 999px; background: var(--baseline); }
+  .sheet-title { padding: 14px 2px 8px; font-size: .78rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
+  .choice-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .choice-row button { padding: 10px 4px; background: transparent; border: 1px solid var(--baseline); color: var(--text-secondary); font-size: .82rem; font-weight: 500; }
+  .choice-row button.active { border-color: var(--series-1); color: var(--series-1); font-weight: 600; }
+  .toggle { display: flex; align-items: center; gap: 10px; font-size: .9rem; color: var(--text-primary); margin: 0 2px 16px; min-height: 32px; }
+  .toggle input { width: 20px; height: 20px; min-height: 0; accent-color: var(--series-1); }
 
   /* Items */
   .item {
@@ -152,7 +185,7 @@
   .modal-actions button { flex: 1; }
   .btn-danger { background: var(--critical); color: #fff; }
   .toast {
-    position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     background: var(--text-primary); color: var(--page); padding: 10px 18px; border-radius: 10px;
     font-size: .85rem; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 150; max-width: 90vw; text-align: center;
   }
@@ -179,23 +212,7 @@
 
 <!-- ============ MAIN APP ============ -->
 <div id="app" class="hidden">
-  <div class="filters" id="filters">
-    <button data-f="all" onclick="setFilter('all')">Tous</button>
-    <button data-f="Guillaume" onclick="setFilter('Guillaume')">Guillaume</button>
-    <button data-f="Gaëlle" onclick="setFilter('Gaëlle')">Gaëlle</button>
-  </div>
   <div class="summary" id="summary"></div>
-  <div class="sort">
-    <label for="sortBy">Trier par</label>
-    <select id="sortBy" onchange="saveSort()">
-      <option value="recent">Plus récentes</option>
-      <option value="asc">Prix croissant</option>
-      <option value="desc">Prix décroissant</option>
-    </select>
-  </div>
-  <label class="toggle"><input type="checkbox" id="hideBought" onchange="saveHideBought()"> Masquer les envies déjà achetées</label>
-
-  <button class="wide" onclick="openItemModal()" style="margin-bottom:12px; padding:14px">＋ Ajouter une envie</button>
 
   <div id="list"><div class="empty">Aucune envie pour l'instant.</div></div>
 
@@ -206,6 +223,48 @@
       <button class="wide" onclick="copyShareLink()">🔗 Copier le lien</button>
     </div>
     <div class="note-box" id="userNote"></div>
+  </div>
+
+  <!-- Barre inférieure -->
+  <nav class="app-nav">
+    <div class="nav-inner">
+      <button class="nav-item" data-f="all" style="--nav-color:var(--series-1)" onclick="setFilter('all')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
+        Tous
+      </button>
+      <button class="nav-item" data-f="Guillaume" style="--nav-color:var(--c-guillaume)" onclick="setFilter('Guillaume')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></svg>
+        Guillaume
+      </button>
+      <button class="nav-item nav-add" aria-label="Ajouter une envie" onclick="openItemModal()">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+      </button>
+      <button class="nav-item" data-f="Gaëlle" style="--nav-color:var(--c-gaelle)" onclick="setFilter('Gaëlle')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></svg>
+        Gaëlle
+      </button>
+      <button class="nav-item" onclick="openFilters()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>
+        Filtres
+        <em class="count-badge hidden" id="filterBadge"></em>
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- Tri et filtres (panneau du bas) -->
+<div class="sheet-overlay hidden" id="filterSheet" onclick="if(event.target===this)closeFilters()">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Trier par</div>
+    <div class="choice-row" id="sortChoices">
+      <button data-s="recent" onclick="setSort('recent')">Plus récentes</button>
+      <button data-s="asc" onclick="setSort('asc')">Prix croissant</button>
+      <button data-s="desc" onclick="setSort('desc')">Prix décroissant</button>
+    </div>
+    <div class="sheet-title">Filtrer</div>
+    <label class="toggle"><input type="checkbox" id="hideBought" onchange="saveHideBought()"> Masquer les envies déjà achetées</label>
+    <button class="wide" onclick="closeFilters()">Fermer</button>
   </div>
 </div>
 
@@ -291,7 +350,8 @@
   let items = {};
   let filter = 'all';
   try { filter = localStorage.getItem('en_filter') || 'all'; } catch(e) {}
-  try { document.getElementById('sortBy').value = localStorage.getItem('en_sort') || 'recent'; } catch(e) {}
+  let sortBy = 'recent';
+  try { sortBy = localStorage.getItem('en_sort') || 'recent'; } catch(e) {}
   try { document.getElementById('hideBought').checked = localStorage.getItem('en_hidebought') === '1'; } catch(e) {}
 
   const fmtEUR = new Intl.NumberFormat('fr-FR', {style:'currency', currency:'EUR'});
@@ -408,17 +468,19 @@
     try { localStorage.setItem('en_filter', f); } catch(e) {}
     render();
   }
-  function saveSort() {
-    try { localStorage.setItem('en_sort', document.getElementById('sortBy').value); } catch(e) {}
+  function openFilters() { document.getElementById('filterSheet').classList.remove('hidden'); }
+  function closeFilters() { document.getElementById('filterSheet').classList.add('hidden'); }
+  function setSort(v) {
+    sortBy = v;
+    try { localStorage.setItem('en_sort', v); } catch(e) {}
     render();
   }
   // Par prix, les envies sans prix passent à la fin ; à prix égal, la plus récente d'abord
   function compareItems(a, b) {
-    const sort = document.getElementById('sortBy').value;
     const recent = (b.ts||0) - (a.ts||0);
-    if (sort !== 'asc' && sort !== 'desc') return recent;
+    if (sortBy !== 'asc' && sortBy !== 'desc') return recent;
     if (!a.price || !b.price) return (!a.price - !b.price) || recent;
-    return (sort === 'asc' ? a.price - b.price : b.price - a.price) || recent;
+    return (sortBy === 'asc' ? a.price - b.price : b.price - a.price) || recent;
   }
   function saveHideBought() {
     try { localStorage.setItem('en_hidebought', document.getElementById('hideBought').checked ? '1' : ''); } catch(e) {}
@@ -516,8 +578,13 @@
 
   // ---------- Affichage ----------
   function render() {
-    document.querySelectorAll('#filters button').forEach(b => b.classList.toggle('active', b.dataset.f === filter));
+    document.querySelectorAll('.app-nav [data-f]').forEach(b => b.classList.toggle('active', b.dataset.f === filter));
+    document.querySelectorAll('#sortChoices button').forEach(b => b.classList.toggle('active', b.dataset.s === sortBy));
     const hideBought = document.getElementById('hideBought').checked;
+    // Pastille sur « Filtres » : nombre de réglages différents de l'affichage par défaut
+    const changed = (sortBy !== 'recent') + hideBought;
+    document.getElementById('filterBadge').textContent = changed || '';
+    document.getElementById('filterBadge').classList.toggle('hidden', !changed);
 
     const all = Object.entries(items).filter(([,it]) => filter === 'all' || it.for === filter);
     const remaining = all.filter(([,it]) => !it.boughtBy);
