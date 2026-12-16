@@ -103,6 +103,9 @@
   .filters button { flex: 1; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--baseline); font-weight: 500; padding: 9px 8px; }
   .filters button.active { background: var(--series-1); border-color: var(--series-1); color: #fff; font-weight: 600; }
   .summary { font-size: .8rem; color: var(--text-secondary); margin: -4px 2px 12px; }
+  .sort { display: flex; align-items: center; gap: 8px; margin: 0 2px 12px; }
+  .sort label { font-size: .82rem; margin: 0; white-space: nowrap; }
+  .sort select { width: auto; flex: 1; }
   .toggle { display: flex; align-items: center; gap: 8px; font-size: .82rem; color: var(--text-secondary); margin: 0 2px 12px; }
   .toggle input { width: 18px; height: 18px; min-height: 0; accent-color: var(--series-1); }
 
@@ -182,6 +185,14 @@
     <button data-f="Gaëlle" onclick="setFilter('Gaëlle')">Gaëlle</button>
   </div>
   <div class="summary" id="summary"></div>
+  <div class="sort">
+    <label for="sortBy">Trier par</label>
+    <select id="sortBy" onchange="saveSort()">
+      <option value="recent">Plus récentes</option>
+      <option value="asc">Prix croissant</option>
+      <option value="desc">Prix décroissant</option>
+    </select>
+  </div>
   <label class="toggle"><input type="checkbox" id="hideBought" onchange="saveHideBought()"> Masquer les envies déjà achetées</label>
 
   <button class="wide" onclick="openItemModal()" style="margin-bottom:12px; padding:14px">＋ Ajouter une envie</button>
@@ -280,6 +291,7 @@
   let items = {};
   let filter = 'all';
   try { filter = localStorage.getItem('en_filter') || 'all'; } catch(e) {}
+  try { document.getElementById('sortBy').value = localStorage.getItem('en_sort') || 'recent'; } catch(e) {}
   try { document.getElementById('hideBought').checked = localStorage.getItem('en_hidebought') === '1'; } catch(e) {}
 
   const fmtEUR = new Intl.NumberFormat('fr-FR', {style:'currency', currency:'EUR'});
@@ -396,6 +408,18 @@
     try { localStorage.setItem('en_filter', f); } catch(e) {}
     render();
   }
+  function saveSort() {
+    try { localStorage.setItem('en_sort', document.getElementById('sortBy').value); } catch(e) {}
+    render();
+  }
+  // Par prix, les envies sans prix passent à la fin ; à prix égal, la plus récente d'abord
+  function compareItems(a, b) {
+    const sort = document.getElementById('sortBy').value;
+    const recent = (b.ts||0) - (a.ts||0);
+    if (sort !== 'asc' && sort !== 'desc') return recent;
+    if (!a.price || !b.price) return (!a.price - !b.price) || recent;
+    return (sort === 'asc' ? a.price - b.price : b.price - a.price) || recent;
+  }
   function saveHideBought() {
     try { localStorage.setItem('en_hidebought', document.getElementById('hideBought').checked ? '1' : ''); } catch(e) {}
     render();
@@ -502,9 +526,9 @@
       ? `${all.length} envie${all.length>1?'s':''} · ${remaining.length} à offrir` + (total ? ' · ' + fmtEUR.format(total) : '')
       : '';
 
-    // À offrir d'abord (plus récentes en haut), puis les achetées
+    // À offrir d'abord, puis les achetées ; chaque groupe suit le tri choisi
     const shown = all.filter(([,it]) => !(hideBought && it.boughtBy))
-      .sort((a, b) => (!!a[1].boughtBy - !!b[1].boughtBy) || ((b[1].ts||0) - (a[1].ts||0)));
+      .sort((a, b) => (!!a[1].boughtBy - !!b[1].boughtBy) || compareItems(a[1], b[1]));
 
     document.getElementById('list').innerHTML = shown.length ? shown.map(([k, it]) => {
       const url = safeUrl(it.url), img = safeUrl(it.image);
