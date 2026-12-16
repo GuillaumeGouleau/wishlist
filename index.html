@@ -501,9 +501,9 @@
     closeItemModal();
   }
 
-  function markBought(key) {
-    dbRef.child(key).update({ boughtBy: me, boughtTs: Date.now() });
-    toast('Marqué comme acheté par ' + me + ' ✓');
+  function markBought(key, who) {
+    dbRef.child(key).update({ boughtBy: who, boughtTs: Date.now() });
+    toast('Marqué comme acheté par ' + who + ' ✓');
   }
   function unmarkBought(key) {
     dbRef.child(key).update({ boughtBy: null, boughtTs: null });
@@ -562,7 +562,7 @@
             ${it.boughtBy
               ? `<span class="badge-bought">✓ Acheté par ${pname(it.boughtBy)}</span>
                  <button class="ghost small" onclick="unmarkBought('${k}')">Annuler</button>`
-              : `<button class="small" onclick="markBought('${k}')">🛍 Acheté par ${esc(me || 'moi')}</button>`}
+              : PEOPLE.map(n => `<button class="small buy" style="background:${pcolor(n)}" onclick="markBought('${k}', '${n}')">🛍 Acheté par ${esc(n)}</button>`).join('')}
             <span class="tools">
               <button class="iconbtn" title="Modifier" onclick="startEdit('${k}')">✎</button>
               <button class="iconbtn del" title="Supprimer" onclick="removeItem('${k}')">×</button>
