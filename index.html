@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#7a3fe0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Envie">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<title>Envie</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-1: #fcfcfb;
+    --page: #f9f9f7;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #898781;
+    --grid: #e1e0d9;
+    --baseline: #c3c2b7;
+    --border: rgba(11,11,11,0.10);
+    --series-1: #7a3fe0;
+    --c-guillaume: #2a78d6;
+    --c-gaelle: #d55181;
+    --good: #0ca30c;
+    --critical: #d03b3b;
+    --track: #f0efec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --surface-1: #1a1a19;
+      --page: #0d0d0d;
+      --text-primary: #ffffff;
+      --text-secondary: #c3c2b7;
+      --grid: #2c2c2a;
+      --baseline: #383835;
+      --border: rgba(255,255,255,0.10);
+      --series-1: #a07bf0;
+      --c-guillaume: #3987e5;
+      --c-gaelle: #e87ba4;
+      --good: #2fbf2f;
+      --track: #383835;
+    }
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { font-size: 16px; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--page);
+    color: var(--text-primary);
+    padding: 14px 14px calc(20px + env(safe-area-inset-bottom));
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
+  h1 { font-size: 1.25rem; }
+  .conn { font-size: .72rem; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--baseline); color: var(--text-secondary); white-space: nowrap; }
+  .conn.on { border-color: var(--good); color: var(--good); font-weight: 600; }
+  .conn.off { border-color: var(--critical); color: var(--critical); font-weight: 600; }
+  .card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .card h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); margin-bottom: 10px; font-weight: 600; }
+  label { display: block; font-size: .75rem; color: var(--text-secondary); margin-bottom: 3px; }
+  input, select, textarea, button {
+    font: inherit;
+    color: var(--text-primary);
+    background: var(--page);
+    border: 1px solid var(--baseline);
+    border-radius: 10px;
+    padding: 11px 12px;
+    width: 100%;
+    min-height: 44px;
+  }
+  textarea { min-height: 70px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--series-1); outline-offset: 1px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row > div { flex: 1 1 120px; }
+  button {
+    cursor: pointer;
+    background: var(--series-1);
+    color: #fff;
+    border: none;
+    font-weight: 600;
+    width: auto;
+    padding: 11px 18px;
+  }
+  button.wide { width: 100%; }
+  button.ghost { background: transparent; color: var(--text-primary); border: 1px solid var(--baseline); font-weight: 500; }
+  button.small { padding: 7px 12px; font-size: .8rem; min-height: 0; }
+  a { color: var(--series-1); }
+
+  /* Filter */
+  .filters { display: flex; gap: 6px; margin-bottom: 12px; }
+  .filters button { flex: 1; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--baseline); font-weight: 500; padding: 9px 8px; }
+  .filters button.active { background: var(--series-1); border-color: var(--series-1); color: #fff; font-weight: 600; }
+  .summary { font-size: .8rem; color: var(--text-secondary); margin: -4px 2px 12px; }
+  .toggle { display: flex; align-items: center; gap: 8px; font-size: .82rem; color: var(--text-secondary); margin: 0 2px 12px; }
+  .toggle input { width: 18px; height: 18px; min-height: 0; accent-color: var(--series-1); }
+
+  /* Items */
+  .item {
+    display: grid; grid-template-columns: 76px 1fr; gap: 12px;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px; margin-bottom: 10px;
+  }
+  .item.bought { opacity: .6; }
+  .thumb { width: 76px; height: 76px; border-radius: 10px; background: #fff; border: 1px solid var(--grid); display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 1.8rem; }
+  .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .item .title { font-weight: 600; font-size: .95rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .item .title a { color: inherit; text-decoration: none; }
+  .item .meta { font-size: .76rem; color: var(--text-secondary); margin-top: 3px; }
+  .item .price { font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .item .note { font-size: .78rem; color: var(--text-secondary); margin-top: 3px; white-space: pre-wrap; }
+  .item .actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .item .tools { margin-left: auto; display: flex; white-space: nowrap; }
+  .badge-bought { font-size: .8rem; font-weight: 600; color: var(--good); }
+  .iconbtn { background: none; border: none; color: var(--text-muted); font-size: 1.05rem; padding: 4px 6px; width: auto; min-height: 0; }
+  .iconbtn.del { color: var(--critical); font-size: 1.2rem; }
+  .pname { font-weight: 600; }
+  .empty { color: var(--text-muted); font-size: .85rem; padding: 18px 4px; text-align: center; }
+
+  .note-box { font-size: .78rem; color: var(--text-secondary); border: 1px solid var(--grid); border-radius: 10px; padding: 9px 11px; margin-top: 10px; background: var(--page); }
+  .preview { display: flex; gap: 10px; align-items: center; margin: 4px 0 10px; }
+  .preview .thumb { width: 64px; height: 64px; }
+  .hint { font-size: .72rem; color: var(--text-muted); margin-top: 3px; }
+
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100; padding: 20px;
+  }
+  .modal {
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px; width: 100%; max-width: 340px;
+  }
+  .modal h3 { font-size: 1rem; margin-bottom: 8px; }
+  .modal .modal-detail { font-size: .85rem; color: var(--text-secondary); margin-bottom: 16px; }
+  .modal .modal-detail strong { color: var(--text-primary); }
+  .modal-actions { display: flex; gap: 8px; }
+  .modal-actions button { flex: 1; }
+  .btn-danger { background: var(--critical); color: #fff; }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: var(--text-primary); color: var(--page); padding: 10px 18px; border-radius: 10px;
+    font-size: .85rem; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 150; max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎁 Envie</h1>
+  <span class="conn" id="connBadge">hors ligne</span>
+</header>
+
+<!-- ============ LOGIN SCREEN ============ -->
+<div id="loginScreen" class="hidden">
+  <div class="card">
+    <h2>Connexion</h2>
+    <p style="font-size:.9rem; margin-bottom:12px">Connectez-vous avec votre compte Google pour voir et ajouter des envies. Seuls les comptes autorisés ont accès à la liste.</p>
+    <button class="wide" onclick="signIn()">Se connecter avec Google</button>
+    <div class="note-box hidden" id="loginError"></div>
+  </div>
+</div>
+
+<!-- ============ MAIN APP ============ -->
+<div id="app" class="hidden">
+  <div class="filters" id="filters">
+    <button data-f="all" onclick="setFilter('all')">Tous</button>
+    <button data-f="Guillaume" onclick="setFilter('Guillaume')">Guillaume</button>
+    <button data-f="Gaëlle" onclick="setFilter('Gaëlle')">Gaëlle</button>
+  </div>
+  <div class="summary" id="summary"></div>
+  <label class="toggle"><input type="checkbox" id="hideBought" onchange="saveHideBought()"> Masquer les envies déjà achetées</label>
+
+  <button class="wide" onclick="openItemModal()" style="margin-bottom:12px; padding:14px">＋ Ajouter une envie</button>
+
+  <div id="list"><div class="empty">Aucune envie pour l'instant.</div></div>
+
+  <div class="card" style="margin-top:4px">
+    <h2>Partage</h2>
+    <p style="font-size:.85rem; color:var(--text-secondary)">Envoyez le lien de l'appli à votre partenaire : après connexion avec son compte Google, il ou elle voit et ajoute les envies en temps réel.</p>
+    <div class="row" style="margin-top:10px">
+      <button class="wide" onclick="copyShareLink()">🔗 Copier le lien</button>
+    </div>
+    <div class="note-box" id="userNote"></div>
+  </div>
+</div>
+
+<!-- Formulaire d'envie (modal) -->
+<div class="modal-overlay hidden" id="itemModal" onclick="if(event.target===this)closeItemModal()">
+  <div class="modal" style="max-width:440px; max-height:90vh; overflow-y:auto">
+    <h3 id="formTitle">Ajouter une envie</h3>
+    <div style="margin:12px 0 8px">
+      <label for="link">Lien Amazon (ou texte partagé depuis l'appli Amazon)</label>
+      <textarea id="link" rows="2" placeholder="https://www.amazon.fr/…" oninput="onLinkInput()"></textarea>
+      <div class="hint">Le titre et l'image sont remplis automatiquement quand le lien le permet. Vous pouvez les corriger.</div>
+    </div>
+    <div class="preview" id="preview">
+      <div class="thumb" id="previewThumb">🎁</div>
+      <div style="flex:1; font-size:.8rem; color:var(--text-secondary)" id="previewText">Aperçu</div>
+    </div>
+    <div style="margin-bottom:8px">
+      <label for="title">Titre</label>
+      <input type="text" id="title" placeholder="ex : Casque Bluetooth" oninput="renderPreview()">
+    </div>
+    <div class="row" style="margin-bottom:8px">
+      <div>
+        <label for="price">Prix (€)</label>
+        <input type="text" inputmode="decimal" id="price" placeholder="ex : 49,90">
+      </div>
+      <div>
+        <label for="forWho">Pour qui ?</label>
+        <select id="forWho"><option>Guillaume</option><option>Gaëlle</option></select>
+      </div>
+    </div>
+    <div style="margin-bottom:8px">
+      <label for="image">Image (adresse, facultatif)</label>
+      <input type="url" id="image" placeholder="https://…jpg" oninput="renderPreview()">
+      <div class="hint">Sur Amazon : appui long (ou clic droit) sur la photo → « Copier l'adresse de l'image ».</div>
+    </div>
+    <div style="margin-bottom:14px">
+      <label for="note">Note (taille, couleur…)</label>
+      <input type="text" id="note" placeholder="facultatif">
+    </div>
+    <div class="modal-actions">
+      <button class="ghost" onclick="closeItemModal()">Annuler</button>
+      <button id="saveBtn" onclick="saveItem()">+ Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirmation de suppression -->
+<div class="modal-overlay hidden" id="deleteModal" onclick="if(event.target===this)closeDeleteModal()">
+  <div class="modal">
+    <h3>Supprimer cette envie ?</h3>
+    <div class="modal-detail" id="deleteDetail"></div>
+    <div class="modal-actions">
+      <button class="ghost" onclick="closeDeleteModal()">Annuler</button>
+      <button class="btn-danger" onclick="confirmDelete()">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+  // ---------- Configuration (même projet Firebase que les applis Vacances et Courses) ----------
+  const CFG = {
+    apiKey: "AIzaSyCV128XPmHJrthgLEi3702lDBBJ__YrMps",
+    authDomain: "vacation-20f46.firebaseapp.com",
+    databaseURL: "https://vacation-20f46-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "vacation-20f46",
+    storageBucket: "vacation-20f46.firebasestorage.app",
+    messagingSenderId: "952613427883",
+    appId: "1:952613427883:web:d12cc0dfbd9e18983b75ee"
+  };
+  const LIST = 'famille';
+  const PEOPLE = ['Guillaume', 'Gaëlle'];
+  // Compte Google → prénom (pour « Acheté par … »)
+  const NAMES = { 'ggouleau@gmail.com': 'Guillaume', 'gaelle.lecl@gmail.com': 'Gaëlle' };
+
+  // Préfixe 'en_' : les autres applis du même domaine utilisent 'dv_' et 'dc_'
+  const CACHE_KEY = 'en_cache_' + LIST;
+  let dbRef = null;
+  let me = null;            // prénom de la personne connectée
+  let items = {};
+  let filter = 'all';
+  try { filter = localStorage.getItem('en_filter') || 'all'; } catch(e) {}
+  try { document.getElementById('hideBought').checked = localStorage.getItem('en_hidebought') === '1'; } catch(e) {}
+
+  const fmtEUR = new Intl.NumberFormat('fr-FR', {style:'currency', currency:'EUR'});
+  const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  const pcolor = n => n === 'Gaëlle' ? 'var(--c-gaelle)' : 'var(--c-guillaume)';
+  const pname = n => `<span class="pname" style="color:${pcolor(n)}">${esc(n)}</span>`;
+  const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
+
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+  function setConn(on) {
+    const b = document.getElementById('connBadge');
+    b.textContent = on ? '● synchronisé' : '● hors ligne';
+    b.className = 'conn ' + (on ? 'on' : 'off');
+  }
+
+  // ---------- Lecture d'un lien Amazon ----------
+  // Amazon ne permet pas à une page web de lire ses fiches produit : on déduit ce qu'on peut du lien
+  // (titre présent dans l'adresse, image à partir du code produit ASIN) et du texte partagé.
+  function parseShared(text) {
+    const m = (text || '').match(/https?:\/\/\S+/);
+    const url = m ? m[0].replace(/[),.;]+$/, '') : '';
+    let title = (text || '').replace(/https?:\/\/\S+/g, ' ')
+      .replace(/^\s*(Découvrez|Regarde|Regardez|Jetez un œil à|Check out|Look what I found on Amazon:?)\s*/i, '')
+      .replace(/\s*(sur|on)\s+Amazon(\.[a-z.]+)?\s*:?\s*$/i, '')
+      .replace(/\s+/g, ' ').trim();
+    let asin = '';
+    if (url) {
+      const a = url.match(/(?:\/dp\/|\/gp\/product\/|\/gp\/aw\/d\/|\/product\/)([A-Z0-9]{10})/i);
+      if (a) asin = a[1].toUpperCase();
+      if (!title) {
+        // https://www.amazon.fr/Nom-Du-Produit/dp/ASIN → « Nom Du Produit »
+        const s = url.match(/amazon\.[a-z.]+\/([^\/?#]+)\/(?:dp|gp)\//i);
+        if (s && s[1] !== 'gp') { try { title = decodeURIComponent(s[1]).replace(/-/g, ' ').trim(); } catch(e) {} }
+      }
+    }
+    return { url, title, asin };
+  }
+  function asinImage(asin) {
+    return asin ? 'https://m.media-amazon.com/images/P/' + asin + '.01._SCLZZZZZZZ_.jpg' : '';
+  }
+  // Vérifie qu'une image se charge vraiment (Amazon renvoie une image vide de 1 px pour un ASIN inconnu)
+  function checkImage(src) {
+    return new Promise(res => {
+      if (!src) return res(false);
+      const i = new Image();
+      i.onload = () => res(i.naturalWidth > 1);
+      i.onerror = () => res(false);
+      i.src = src;
+    });
+  }
+  let lastAutoImage = '', lastAutoTitle = '';
+  async function onLinkInput() {
+    const p = parseShared(document.getElementById('link').value);
+    const t = document.getElementById('title'), im = document.getElementById('image');
+    if (p.title && (!t.value || t.value === lastAutoTitle)) { t.value = p.title; lastAutoTitle = p.title; }
+    const guess = asinImage(p.asin);
+    if (guess && (!im.value || im.value === lastAutoImage) && await checkImage(guess)) {
+      im.value = guess; lastAutoImage = guess;
+    }
+    renderPreview();
+  }
+  function renderPreview() {
+    const img = safeUrl(document.getElementById('image').value.trim());
+    document.getElementById('previewThumb').innerHTML = img ? `<img src="${esc(img)}" alt="" onerror="this.parentNode.textContent='🎁'">` : '🎁';
+    const t = document.getElementById('title').value.trim();
+    document.getElementById('previewText').textContent = t || 'Aperçu';
+  }
+
+  // ---------- Démarrage ----------
+  function boot() {
+    const cached = localStorage.getItem(CACHE_KEY);
+    if (cached) { try { items = JSON.parse(cached) || {}; } catch(e) {} }
+    if (typeof firebase === 'undefined') {
+      // Hors ligne au lancement : on affiche la dernière liste connue
+      setConn(false); showApp(); render();
+      toast('Hors ligne : liste du dernier passage affichée.');
+      return;
+    }
+    firebase.initializeApp(CFG);
+    const db = firebase.database();
+    dbRef = db.ref('envies/' + LIST + '/items');
+    db.ref('.info/connected').on('value', s => setConn(!!s.val()));
+    firebase.auth().onAuthStateChanged(user => {
+      dbRef.off();
+      if (!user) { showLogin(loginMsg); loginMsg = ''; return; }
+      me = NAMES[(user.email || '').toLowerCase()] || user.displayName || user.email;
+      document.getElementById('userNote').innerHTML =
+        'Connecté : <strong>' + esc(user.email) + '</strong> · <a href="#" onclick="signOut(); return false;">Se déconnecter</a>';
+      showApp(); render();
+      dbRef.on('value', snap => {
+        items = snap.val() || {};
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(items)); } catch(e) {}
+        render();
+      }, err => {
+        if (err.code === 'PERMISSION_DENIED' || /permission/i.test(err.message)) {
+          loginMsg = 'Le compte ' + user.email + " n'est pas autorisé. Connectez-vous avec un autre compte.";
+          signOut();
+        } else { toast('Erreur de connexion : ' + err.message); setConn(false); }
+      });
+      openSharedFromUrl();
+    });
+  }
+
+  function showApp() {
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+  }
+
+  // ---------- Connexion Google ----------
+  let loginMsg = '';  // message à afficher sur l'écran de connexion après une déconnexion forcée
+  function showLogin(error) {
+    document.getElementById('app').classList.add('hidden');
+    document.getElementById('loginScreen').classList.remove('hidden');
+    const el = document.getElementById('loginError');
+    el.textContent = error || '';
+    el.classList.toggle('hidden', !error);
+  }
+  function signIn() {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    firebase.auth().signInWithPopup(provider).catch(e => {
+      if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') {
+        firebase.auth().signInWithRedirect(provider);
+      } else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') {
+        showLogin('Connexion impossible : ' + e.message);
+      }
+    });
+  }
+  function signOut() {
+    // Efface la liste mise en cache sur cet appareil
+    try { localStorage.removeItem(CACHE_KEY); } catch(e) {}
+    items = {};
+    firebase.auth().signOut();
+  }
+
+  // Partage depuis l'appli Amazon vers Envie (Android, appli installée) : ?title=…&text=…&url=…
+  function openSharedFromUrl() {
+    const q = new URLSearchParams(location.search);
+    const shared = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join(' ');
+    if (!shared) return;
+    history.replaceState(null, '', location.pathname);
+    openItemModal();
+    document.getElementById('link').value = shared;
+    onLinkInput();
+  }
+
+  // ---------- Filtre ----------
+  function setFilter(f) {
+    filter = f;
+    try { localStorage.setItem('en_filter', f); } catch(e) {}
+    render();
+  }
+  function saveHideBought() {
+    try { localStorage.setItem('en_hidebought', document.getElementById('hideBought').checked ? '1' : ''); } catch(e) {}
+    render();
+  }
+
+  // ---------- Écritures ----------
+  let editingKey = null;
+
+  function openItemModal() {
+    editingKey = null;
+    ['link','title','price','image','note'].forEach(id => document.getElementById(id).value = '');
+    lastAutoImage = lastAutoTitle = '';
+    // Par défaut : une envie pour soi
+    document.getElementById('forWho').value = (filter !== 'all' ? filter : (PEOPLE.includes(me) ? me : PEOPLE[0]));
+    document.getElementById('formTitle').textContent = 'Ajouter une envie';
+    document.getElementById('saveBtn').textContent = '+ Ajouter';
+    renderPreview();
+    document.getElementById('itemModal').classList.remove('hidden');
+  }
+  function closeItemModal() {
+    editingKey = null;
+    document.getElementById('itemModal').classList.add('hidden');
+  }
+  function startEdit(key) {
+    const it = items[key];
+    if (!it) return;
+    editingKey = key;
+    document.getElementById('link').value = it.url || '';
+    document.getElementById('title').value = it.title || '';
+    document.getElementById('price').value = it.price != null ? String(it.price).replace('.', ',') : '';
+    document.getElementById('image').value = it.image || '';
+    document.getElementById('note').value = it.note || '';
+    document.getElementById('forWho').value = it.for;
+    lastAutoImage = it.image || ''; lastAutoTitle = it.title || '';
+    document.getElementById('formTitle').textContent = "Modifier l'envie";
+    document.getElementById('saveBtn').textContent = '✓ Enregistrer';
+    renderPreview();
+    document.getElementById('itemModal').classList.remove('hidden');
+  }
+
+  function saveItem() {
+    const p = parseShared(document.getElementById('link').value);
+    const title = document.getElementById('title').value.trim();
+    if (!title && !p.url) { toast('Collez un lien ou indiquez un titre.'); return; }
+    const priceRaw = document.getElementById('price').value.replace(/[^\d,.]/g, '').replace(',', '.');
+    const price = priceRaw ? Math.round(parseFloat(priceRaw) * 100) / 100 : null;
+    const prev = editingKey ? (items[editingKey] || {}) : {};
+    const it = {
+      url: p.url || '',
+      title: title || 'Article Amazon',
+      price: (price && price > 0) ? price : null,
+      image: safeUrl(document.getElementById('image').value.trim()),
+      note: document.getElementById('note').value.trim(),
+      for: document.getElementById('forWho').value,
+      addedBy: prev.addedBy || me,
+      ts: prev.ts || Date.now(),
+      boughtBy: prev.boughtBy || null,
+      boughtTs: prev.boughtTs || null
+    };
+    if (editingKey) { dbRef.child(editingKey).set(it); toast('Envie modifiée ✓'); }
+    else { dbRef.push(it); toast('Envie ajoutée ✓'); }
+    closeItemModal();
+  }
+
+  function markBought(key) {
+    dbRef.child(key).update({ boughtBy: me, boughtTs: Date.now() });
+    toast('Marqué comme acheté par ' + me + ' ✓');
+  }
+  function unmarkBought(key) {
+    dbRef.child(key).update({ boughtBy: null, boughtTs: null });
+    toast('Remis dans la liste');
+  }
+
+  let pendingDeleteKey = null;
+  function removeItem(key) {
+    const it = items[key];
+    if (!it) return;
+    pendingDeleteKey = key;
+    document.getElementById('deleteDetail').innerHTML =
+      `<strong>${esc(it.title)}</strong>${it.price ? ' — ' + fmtEUR.format(it.price) : ''}<br>Envie de ${pname(it.for)}`;
+    document.getElementById('deleteModal').classList.remove('hidden');
+  }
+  function closeDeleteModal() {
+    pendingDeleteKey = null;
+    document.getElementById('deleteModal').classList.add('hidden');
+  }
+  function confirmDelete() {
+    const key = pendingDeleteKey;
+    closeDeleteModal();
+    if (!key) return;
+    dbRef.child(key).remove();
+    toast('Envie supprimée');
+  }
+
+  // ---------- Affichage ----------
+  function render() {
+    document.querySelectorAll('#filters button').forEach(b => b.classList.toggle('active', b.dataset.f === filter));
+    const hideBought = document.getElementById('hideBought').checked;
+
+    const all = Object.entries(items).filter(([,it]) => filter === 'all' || it.for === filter);
+    const remaining = all.filter(([,it]) => !it.boughtBy);
+    const total = remaining.reduce((s, [,it]) => s + (it.price || 0), 0);
+    document.getElementById('summary').textContent = all.length
+      ? `${all.length} envie${all.length>1?'s':''} · ${remaining.length} à offrir` + (total ? ' · ' + fmtEUR.format(total) : '')
+      : '';
+
+    // À offrir d'abord (plus récentes en haut), puis les achetées
+    const shown = all.filter(([,it]) => !(hideBought && it.boughtBy))
+      .sort((a, b) => (!!a[1].boughtBy - !!b[1].boughtBy) || ((b[1].ts||0) - (a[1].ts||0)));
+
+    document.getElementById('list').innerHTML = shown.length ? shown.map(([k, it]) => {
+      const url = safeUrl(it.url), img = safeUrl(it.image);
+      const titleHtml = url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(it.title)}</a>` : esc(it.title);
+      return `
+      <div class="item${it.boughtBy ? ' bought' : ''}">
+        <a class="thumb" ${url ? `href="${esc(url)}" target="_blank" rel="noopener"` : ''}>${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.parentNode.textContent='🎁'">` : '🎁'}</a>
+        <div style="min-width:0">
+          <div class="title">${titleHtml}</div>
+          <div class="meta">Envie de ${pname(it.for)}${url ? ' · <a href="' + esc(url) + '" target="_blank" rel="noopener">Voir sur Amazon ↗</a>' : ''}</div>
+          ${it.price ? `<div class="price">${fmtEUR.format(it.price)}</div>` : ''}
+          ${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}
+          <div class="actions">
+            ${it.boughtBy
+              ? `<span class="badge-bought">✓ Acheté par ${pname(it.boughtBy)}</span>
+                 <button class="ghost small" onclick="unmarkBought('${k}')">Annuler</button>`
+              : `<button class="small" onclick="markBought('${k}')">🛍 Acheté par ${esc(me || 'moi')}</button>`}
+            <span class="tools">
+              <button class="iconbtn" title="Modifier" onclick="startEdit('${k}')">✎</button>
+              <button class="iconbtn del" title="Supprimer" onclick="removeItem('${k}')">×</button>
+            </span>
+          </div>
+        </div>
+      </div>`;
+    }).join('')
+    : `<div class="empty">${all.length ? 'Toutes les envies sont achetées 🎉' : "Aucune envie pour l'instant."}</div>`;
+  }
+
+  // ---------- Partage ----------
+  function copyShareLink() {
+    const url = location.origin + location.pathname;
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
+      .then(() => toast('Lien copié ! Envoyez-le à votre partenaire 📲'))
+      .catch(() => { prompt('Copiez ce lien :', url); });
+  }
+
+  boot();
+
+  // PWA : enregistrement du service worker (cache hors ligne + installation sur l'écran d'accueil)
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+</script>
+</body>
+</html>
